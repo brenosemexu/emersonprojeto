@@ -3,6 +3,8 @@
 namespace Database\Seeders;
 
 use App\Models\Enrollment;
+use App\Models\Announcement;
+use App\Models\Feedback;
 use App\Models\MentorshipSession;
 use App\Models\Subject;
 use App\Models\User;
@@ -19,7 +21,7 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         User::updateOrCreate(
-            ['email' => 'coordenacao@escola.test'],
+            ['email' => 'coordenador@escola.com'],
             [
                 'name' => 'Mariana Costa',
                 'matricula' => 'COORD-2026-001',
@@ -32,19 +34,19 @@ class DatabaseSeeder extends Seeder
         $monitors = collect([
             [
                 'name' => 'Lucas Almeida',
-                'email' => 'lucas.almeida@escola.test',
+                'email' => 'monitor1@escola.com',
                 'matricula' => 'MON-2026-001',
                 'turma' => '3º DS',
             ],
             [
                 'name' => 'Beatriz Santos',
-                'email' => 'beatriz.santos@escola.test',
+                'email' => 'monitor2@escola.com',
                 'matricula' => 'MON-2026-002',
                 'turma' => '3º DS',
             ],
             [
                 'name' => 'Rafael Oliveira',
-                'email' => 'rafael.oliveira@escola.test',
+                'email' => 'monitor3@escola.com',
                 'matricula' => 'MON-2026-003',
                 'turma' => '2º DS',
             ],
@@ -60,16 +62,11 @@ class DatabaseSeeder extends Seeder
         $students = collect([
             ['name' => 'Ana Clara Souza', 'turma' => '1º DS'],
             ['name' => 'Pedro Henrique Lima', 'turma' => '1º DS'],
-            ['name' => 'Camila Rodrigues', 'turma' => '1º DS'],
-            ['name' => 'João Miguel Ferreira', 'turma' => '2º DS'],
-            ['name' => 'Isabela Martins', 'turma' => '2º DS'],
-            ['name' => 'Gabriel Ribeiro', 'turma' => '2º DS'],
-            ['name' => 'Larissa Gomes', 'turma' => '2º ADM'],
-            ['name' => 'Enzo Carvalho', 'turma' => '2º ADM'],
-            ['name' => 'Sofia Nascimento', 'turma' => '1º ADM'],
-            ['name' => 'Matheus Araújo', 'turma' => '1º ADM'],
+            ['name' => 'Camila Rodrigues', 'turma' => '2º DS'],
+            ['name' => 'João Miguel Ferreira', 'turma' => '2º ADM'],
+            ['name' => 'Isabela Martins', 'turma' => '1º ADM'],
         ])->map(fn (array $student, int $index) => User::updateOrCreate(
-            ['email' => sprintf('aluno%02d@escola.test', $index + 1)],
+            ['email' => sprintf('aluno%d@escola.com', $index + 1)],
             [
                 ...$student,
                 'matricula' => sprintf('ALU-2026-%03d', $index + 1),
@@ -91,6 +88,26 @@ class DatabaseSeeder extends Seeder
                 ['description' => $subject['description']],
             ),
         ]);
+
+        foreach ([
+            [
+                'title' => 'Inscrições para as monitorias abertas',
+                'content' => 'Confira as próximas sessões disponíveis e faça sua inscrição pelo portal.',
+            ],
+            [
+                'title' => 'Calendário de avaliações',
+                'content' => 'As avaliações do ensino médio e dos cursos técnicos estão disponíveis no calendário escolar.',
+            ],
+            [
+                'title' => 'Uso dos laboratórios',
+                'content' => 'Lembre-se de respeitar os horários e as orientações de uso dos laboratórios de informática e ciências.',
+            ],
+        ] as $announcement) {
+            Announcement::updateOrCreate(
+                ['title' => $announcement['title']],
+                [...$announcement, 'published_at' => now()],
+            );
+        }
 
         $sessionData = [
             [
@@ -117,7 +134,7 @@ class DatabaseSeeder extends Seeder
                 'status' => 'aberta',
                 'monitor_id' => $monitors[1]->id,
                 'subject_id' => $subjects['Programação Web']->id,
-                'enrollments' => [[2, 'confirmada'], [3, 'confirmada'], [4, 'pendente']],
+                'enrollments' => [[1, 'confirmada'], [2, 'confirmada'], [3, 'pendente']],
             ],
             [
                 'title' => 'SQL e modelagem relacional',
@@ -130,7 +147,7 @@ class DatabaseSeeder extends Seeder
                 'status' => 'aberta',
                 'monitor_id' => $monitors[2]->id,
                 'subject_id' => $subjects['Banco de Dados']->id,
-                'enrollments' => [[0, 'confirmada'], [5, 'confirmada'], [6, 'pendente']],
+                'enrollments' => [[0, 'confirmada'], [3, 'confirmada'], [4, 'pendente']],
             ],
             [
                 'title' => 'Cinemática e movimento',
@@ -143,7 +160,7 @@ class DatabaseSeeder extends Seeder
                 'status' => 'aberta',
                 'monitor_id' => $monitors[0]->id,
                 'subject_id' => $subjects['Física']->id,
-                'enrollments' => [[1, 'confirmada'], [7, 'recusada']],
+                'enrollments' => [[2, 'confirmada'], [4, 'recusada']],
             ],
             [
                 'title' => 'Interpretação e redação técnica',
@@ -156,7 +173,7 @@ class DatabaseSeeder extends Seeder
                 'status' => 'aberta',
                 'monitor_id' => $monitors[1]->id,
                 'subject_id' => $subjects['Português']->id,
-                'enrollments' => [[8, 'confirmada'], [9, 'pendente']],
+                'enrollments' => [[0, 'confirmada'], [1, 'pendente']],
             ],
             [
                 'title' => 'Reações químicas e balanceamento',
@@ -169,7 +186,7 @@ class DatabaseSeeder extends Seeder
                 'status' => 'encerrada',
                 'monitor_id' => $monitors[2]->id,
                 'subject_id' => $subjects['Química']->id,
-                'enrollments' => [[3, 'concluida'], [4, 'concluida', false], [5, 'concluida']],
+                'enrollments' => [[1, 'concluida'], [2, 'concluida', false], [3, 'concluida']],
             ],
             [
                 'title' => 'Consultas SQL e normalização',
@@ -182,7 +199,7 @@ class DatabaseSeeder extends Seeder
                 'status' => 'encerrada',
                 'monitor_id' => $monitors[0]->id,
                 'subject_id' => $subjects['Banco de Dados']->id,
-                'enrollments' => [[1, 'concluida'], [6, 'concluida', false], [8, 'concluida']],
+                'enrollments' => [[0, 'concluida'], [4, 'concluida', false], [2, 'concluida']],
             ],
             [
                 'title' => 'Geometria e resolução de problemas',
@@ -195,7 +212,7 @@ class DatabaseSeeder extends Seeder
                 'status' => 'aberta',
                 'monitor_id' => $monitors[1]->id,
                 'subject_id' => $subjects['Matemática']->id,
-                'enrollments' => [[0, 'confirmada'], [7, 'pendente'], [9, 'confirmada']],
+                'enrollments' => [[0, 'confirmada'], [2, 'pendente'], [4, 'confirmada']],
             ],
         ];
 
@@ -211,7 +228,7 @@ class DatabaseSeeder extends Seeder
             foreach ($enrollmentData as $enrollment) {
                 [$studentIndex, $status] = $enrollment;
 
-                Enrollment::updateOrCreate(
+                $enrollmentRecord = Enrollment::updateOrCreate(
                     [
                         'mentorship_session_id' => $session->id,
                         'student_id' => $students[$studentIndex]->id,
@@ -221,6 +238,16 @@ class DatabaseSeeder extends Seeder
                         'attended' => $enrollment[2] ?? ($status === 'concluida'),
                     ],
                 );
+
+                if ($status === 'concluida' && ($enrollment[2] ?? true)) {
+                    Feedback::updateOrCreate(
+                        ['enrollment_id' => $enrollmentRecord->id],
+                        [
+                            'rating' => $studentIndex % 2 === 0 ? 5 : 4,
+                            'comment' => 'A monitoria ajudou a esclarecer o conteúdo.',
+                        ],
+                    );
+                }
             }
         }
     }

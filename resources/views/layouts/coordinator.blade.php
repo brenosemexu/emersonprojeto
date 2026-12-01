@@ -16,6 +16,9 @@
                 <a href="{{ route('coordinator.dashboard') }}" class="rounded-lg px-3 py-2 text-slate-700 hover:bg-slate-100">
                     Dashboard
                 </a>
+                <a href="{{ route('coordinator.subjects.index') }}" class="rounded-lg px-3 py-2 text-slate-700 hover:bg-slate-100">
+                    Disciplinas
+                </a>
                 <a href="{{ route('coordinator.announcements.index') }}" class="rounded-lg px-3 py-2 text-slate-700 hover:bg-slate-100">
                     Mural de avisos
                 </a>
@@ -28,6 +31,12 @@
         @if (session('status'))
             <div role="status" class="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
                 {{ session('status') }}
+            </div>
+        @endif
+
+        @if (session('error'))
+            <div role="alert" class="mb-6 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+                {{ session('error') }}
             </div>
         @endif
 

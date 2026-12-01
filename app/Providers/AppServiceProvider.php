@@ -53,5 +53,10 @@ class AppServiceProvider extends ServiceProvider
             'manage-announcements',
             fn (User $user): bool => $user->role === 'coordenador',
         );
+
+        Gate::define(
+            'manage-subjects',
+            fn (User $user): bool => $user->role === 'coordenador',
+        );
     }
 }

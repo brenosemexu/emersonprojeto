@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Enrollment;
+use App\Models\Feedback;
 use App\Models\MentorshipSession;
 use App\Models\Subject;
 use App\Models\User;
@@ -85,6 +86,36 @@ class StudentMentorshipTest extends TestCase
         $this->assertDatabaseCount('enrollments', 1);
     }
 
+    public function test_enrollment_is_rejected_when_it_overlaps_a_pending_session(): void
+    {
+        $student = User::factory()->create(['role' => 'aluno']);
+        $date = today()->addDay()->toDateString();
+        $pendingSession = $this->makeSession([
+            'date' => $date,
+            'start_time' => '14:00:00',
+            'end_time' => '15:30:00',
+        ]);
+        $targetSession = $this->makeSession([
+            'date' => $date,
+            'start_time' => '15:00:00',
+            'end_time' => '16:00:00',
+        ]);
+
+        Enrollment::query()->create([
+            'student_id' => $student->id,
+            'mentorship_session_id' => $pendingSession->id,
+            'status' => 'pendente',
+            'attended' => false,
+        ]);
+
+        $this->actingAs($student)
+            ->from(route('student.mentorships.index'))
+            ->post(route('student.mentorships.enroll', $targetSession))
+            ->assertSessionHasErrors('session');
+
+        $this->assertDatabaseCount('enrollments', 1);
+    }
+
     public function test_student_can_cancel_their_pending_enrollment(): void
     {
         $student = User::factory()->create(['role' => 'aluno']);
@@ -150,6 +181,115 @@ class StudentMentorshipTest extends TestCase
             ->assertSee('Sessão matutina')
             ->assertSee('5 vagas')
             ->assertDontSee('Sessão vespertina');
+    }
+
+    public function test_my_enrollments_shows_status_and_feedback_form_only_for_completed_attendance(): void
+    {
+        $this->withoutVite();
+        $student = User::factory()->create(['role' => 'aluno']);
+        $attendedSession = $this->makeSession(['status' => 'encerrada']);
+        $missedSession = $this->makeSession(['status' => 'encerrada']);
+        $pendingSession = $this->makeSession();
+
+        $attended = Enrollment::query()->create([
+            'student_id' => $student->id,
+            'mentorship_session_id' => $attendedSession->id,
+            'status' => 'concluida',
+            'attended' => true,
+        ]);
+        $missed = Enrollment::query()->create([
+            'student_id' => $student->id,
+            'mentorship_session_id' => $missedSession->id,
+            'status' => 'concluida',
+            'attended' => false,
+        ]);
+        Enrollment::query()->create([
+            'student_id' => $student->id,
+            'mentorship_session_id' => $pendingSession->id,
+            'status' => 'pendente',
+            'attended' => false,
+        ]);
+
+        $this->actingAs($student)
+            ->get(route('student.enrollments.index'))
+            ->assertOk()
+            ->assertSee('Concluída')
+            ->assertSee('Pendente')
+            ->assertSee('Avaliar Monitoria')
+            ->assertSee(route('student.enrollments.feedback.store', $attended))
+            ->assertDontSee(route('student.enrollments.feedback.store', $missed));
+    }
+
+    public function test_student_can_rate_a_completed_attended_mentorship(): void
+    {
+        $student = User::factory()->create(['role' => 'aluno']);
+        $session = $this->makeSession(['status' => 'encerrada']);
+        $enrollment = Enrollment::query()->create([
+            'student_id' => $student->id,
+            'mentorship_session_id' => $session->id,
+            'status' => 'concluida',
+            'attended' => true,
+        ]);
+
+        $this->actingAs($student)
+            ->post(route('student.enrollments.feedback.store', $enrollment), [
+                'rating' => 5,
+                'comment' => 'Explicação clara e muito útil.',
+            ])
+            ->assertRedirect(route('student.enrollments.index'));
+
+        $this->assertDatabaseHas('feedback', [
+            'enrollment_id' => $enrollment->id,
+            'rating' => 5,
+            'comment' => 'Explicação clara e muito útil.',
+        ]);
+    }
+
+    public function test_feedback_rating_must_be_between_one_and_five(): void
+    {
+        $student = User::factory()->create(['role' => 'aluno']);
+        $session = $this->makeSession(['status' => 'encerrada']);
+        $enrollment = Enrollment::query()->create([
+            'student_id' => $student->id,
+            'mentorship_session_id' => $session->id,
+            'status' => 'concluida',
+            'attended' => true,
+        ]);
+
+        $this->actingAs($student)
+            ->post(route('student.enrollments.feedback.store', $enrollment), ['rating' => 6])
+            ->assertSessionHasErrors('rating');
+
+        $this->assertSame(0, Feedback::query()->count());
+    }
+
+    public function test_student_cannot_rate_without_completed_attendance_or_rate_another_students_session(): void
+    {
+        $student = User::factory()->create(['role' => 'aluno']);
+        $otherStudent = User::factory()->create(['role' => 'aluno']);
+        $missedSession = $this->makeSession(['status' => 'encerrada']);
+        $attendedSession = $this->makeSession(['status' => 'encerrada']);
+        $missedEnrollment = Enrollment::query()->create([
+            'student_id' => $student->id,
+            'mentorship_session_id' => $missedSession->id,
+            'status' => 'concluida',
+            'attended' => false,
+        ]);
+        $otherEnrollment = Enrollment::query()->create([
+            'student_id' => $otherStudent->id,
+            'mentorship_session_id' => $attendedSession->id,
+            'status' => 'concluida',
+            'attended' => true,
+        ]);
+
+        $this->actingAs($student)
+            ->post(route('student.enrollments.feedback.store', $missedEnrollment), ['rating' => 4])
+            ->assertForbidden();
+
+        $this->post(route('student.enrollments.feedback.store', $otherEnrollment), ['rating' => 4])
+            ->assertForbidden();
+
+        $this->assertSame(0, Feedback::query()->count());
     }
 
     public function test_only_students_can_access_the_student_area(): void

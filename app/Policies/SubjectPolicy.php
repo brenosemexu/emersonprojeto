@@ -26,4 +26,9 @@ class SubjectPolicy
     {
         return $user->role === 'coordenador';
     }
+
+    public function delete(User $user, Subject $subject): bool
+    {
+        return $user->role === 'coordenador';
+    }
 }

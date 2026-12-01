@@ -41,6 +41,103 @@ class CoordinatorDashboardTest extends TestCase
             ->assertSee('3 inscrições');
     }
 
+    public function test_coordinator_dashboard_links_to_subject_management_and_new_announcements(): void
+    {
+        $this->withoutVite();
+        $coordinator = User::factory()->create(['role' => 'coordenador']);
+
+        $this->actingAs($coordinator)
+            ->get(route('coordinator.dashboard'))
+            ->assertOk()
+            ->assertSee('Gerir Disciplinas')
+            ->assertSee(route('coordinator.subjects.index'))
+            ->assertSee('Publicar Novo Aviso')
+            ->assertSee(route('coordinator.announcements.create'));
+    }
+
+    public function test_coordinator_can_create_update_and_delete_a_subject(): void
+    {
+        $coordinator = User::factory()->create(['role' => 'coordenador']);
+
+        $this->actingAs($coordinator)
+            ->post(route('coordinator.subjects.store'), [
+                'name' => 'Programação Web',
+                'description' => 'Desenvolvimento de aplicações web.',
+            ])
+            ->assertRedirect(route('coordinator.subjects.index'));
+
+        $subject = Subject::query()->where('name', 'Programação Web')->firstOrFail();
+
+        $this->get(route('coordinator.subjects.index'))
+            ->assertOk()
+            ->assertSee('Excluir');
+
+        $this->put(route('coordinator.subjects.update', $subject), [
+            'name' => 'Programação Web Avançada',
+            'description' => 'Desenvolvimento de aplicações web modernas.',
+        ])->assertRedirect(route('coordinator.subjects.index'));
+
+        $this->assertDatabaseHas('subjects', [
+            'id' => $subject->id,
+            'name' => 'Programação Web Avançada',
+        ]);
+
+        $this->delete(route('coordinator.subjects.destroy', $subject))
+            ->assertRedirect(route('coordinator.subjects.index'));
+
+        $this->assertDatabaseMissing('subjects', ['id' => $subject->id]);
+    }
+
+    public function test_subjects_with_sessions_cannot_be_deleted(): void
+    {
+        $coordinator = User::factory()->create(['role' => 'coordenador']);
+        $monitor = User::factory()->create(['role' => 'monitor']);
+        $subject = $this->subject('Matemática');
+        $this->makeSession($monitor, $subject, 'Revisão de álgebra', now()->toDateString());
+
+        $this->actingAs($coordinator)
+            ->get(route('coordinator.subjects.index'))
+            ->assertOk()
+            ->assertSee('Em uso')
+            ->assertDontSee('Excluir');
+
+        $this->delete(route('coordinator.subjects.destroy', $subject))
+            ->assertRedirect(route('coordinator.subjects.index'))
+            ->assertSessionHas('error');
+
+        $this->assertDatabaseHas('subjects', ['id' => $subject->id]);
+    }
+
+    public function test_only_coordinators_can_manage_subjects(): void
+    {
+        $student = User::factory()->create(['role' => 'aluno']);
+
+        $this->actingAs($student)
+            ->get(route('coordinator.subjects.index'))
+            ->assertForbidden();
+    }
+
+    public function test_coordinator_can_render_subject_management_pages(): void
+    {
+        $this->withoutVite();
+        $coordinator = User::factory()->create(['role' => 'coordenador']);
+        $subject = $this->subject('Banco de Dados');
+
+        $this->actingAs($coordinator)
+            ->get(route('coordinator.subjects.index'))
+            ->assertOk()
+            ->assertSee('Gerir Disciplinas')
+            ->assertSee('Banco de Dados');
+
+        $this->get(route('coordinator.subjects.create'))
+            ->assertOk()
+            ->assertSee('Nova disciplina');
+
+        $this->get(route('coordinator.subjects.edit', $subject))
+            ->assertOk()
+            ->assertSee('Editar disciplina');
+    }
+
     public function test_only_coordinators_can_view_the_dashboard_and_manage_announcements(): void
     {
         $student = User::factory()->create(['role' => 'aluno']);

@@ -17,8 +17,8 @@
         </div>
 
         <div class="mt-4">
-            <x-input-label for="turma" value="Turma (opcional)" />
-            <x-text-input id="turma" class="mt-1 block w-full" type="text" name="turma" :value="old('turma')" autocomplete="organization-title" />
+            <x-input-label for="turma" value="Turma" />
+            <x-text-input id="turma" class="mt-1 block w-full" type="text" name="turma" :value="old('turma')" required autocomplete="organization-title" />
             <x-input-error :messages="$errors->get('turma')" class="mt-2" />
         </div>
 

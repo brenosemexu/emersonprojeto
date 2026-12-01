@@ -232,13 +232,39 @@ class MonitorSessionController extends Controller
 
             $session->enrollments()
                 ->where('status', 'confirmada')
-                ->update(['status' => 'concluida', 'attended' => false]);
+                ->update(['attended' => false]);
 
             if ($attendedIds->isNotEmpty()) {
                 $session->enrollments()
                     ->whereIn('id', $attendedIds)
                     ->update(['attended' => true]);
             }
+
+        });
+
+        return redirect()
+            ->route('monitor.sessions.show', $mentorshipSession)
+            ->with('status', 'Presenças registradas.');
+    }
+
+    public function closeSession(Request $request, MentorshipSession $mentorshipSession): RedirectResponse
+    {
+        DB::transaction(function () use ($request, $mentorshipSession): void {
+            $session = MentorshipSession::query()
+                ->lockForUpdate()
+                ->findOrFail($mentorshipSession->getKey());
+
+            Gate::forUser($request->user())->authorize('manageAttendance', $session);
+
+            if ($session->status !== 'aberta' || ! $this->sessionHasStarted($session)) {
+                throw ValidationException::withMessages([
+                    'session' => 'A monitoria só pode ser encerrada depois de começar.',
+                ]);
+            }
+
+            $session->enrollments()
+                ->where('status', 'confirmada')
+                ->update(['status' => 'concluida']);
 
             $session->enrollments()
                 ->where('status', 'pendente')
@@ -249,7 +275,7 @@ class MonitorSessionController extends Controller
 
         return redirect()
             ->route('monitor.sessions.show', $mentorshipSession)
-            ->with('status', 'Presenças registradas e monitoria encerrada.');
+            ->with('status', 'Monitoria encerrada. As avaliações estão liberadas para os alunos presentes.');
     }
 
     /**

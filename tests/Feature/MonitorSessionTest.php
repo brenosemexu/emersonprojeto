@@ -139,8 +139,25 @@ class MonitorSessionTest extends TestCase
             ->get(route('monitor.sessions.show', $session))
             ->assertOk()
             ->assertSee($student->name)
-            ->assertSee('Aprovar')
+            ->assertSee('Confirmar')
             ->assertSee('Recusar');
+    }
+
+    public function test_monitor_can_see_separate_attendance_and_close_controls_after_session_starts(): void
+    {
+        $this->withoutVite();
+        $monitor = User::factory()->create(['role' => 'monitor']);
+        $session = $this->makeSession($monitor, [
+            'date' => today()->subDay()->toDateString(),
+        ]);
+
+        $this->actingAs($monitor)
+            ->get(route('monitor.sessions.show', $session))
+            ->assertOk()
+            ->assertSee('Marcar presença')
+            ->assertSee('Salvar presença')
+            ->assertSee('Encerrar Monitoria')
+            ->assertSee(route('monitor.sessions.close', $session));
     }
 
     public function test_monitor_can_render_session_list_create_and_edit_pages(): void
@@ -187,7 +204,7 @@ class MonitorSessionTest extends TestCase
         ]);
     }
 
-    public function test_monitor_can_record_attendance_and_close_the_session(): void
+    public function test_monitor_can_record_attendance_then_close_the_session(): void
     {
         $monitor = User::factory()->create(['role' => 'monitor']);
         $attendingStudent = User::factory()->create(['role' => 'aluno']);
@@ -212,6 +229,19 @@ class MonitorSessionTest extends TestCase
             ->put(route('monitor.sessions.attendance.store', $session), [
                 'attended_ids' => [$confirmedEnrollment->id],
             ])
+            ->assertRedirect(route('monitor.sessions.show', $session));
+
+        $this->assertDatabaseHas('mentorship_sessions', [
+            'id' => $session->id,
+            'status' => 'aberta',
+        ]);
+        $this->assertDatabaseHas('enrollments', [
+            'id' => $confirmedEnrollment->id,
+            'status' => 'confirmada',
+            'attended' => true,
+        ]);
+
+        $this->put(route('monitor.sessions.close', $session))
             ->assertRedirect(route('monitor.sessions.show', $session));
 
         $this->assertDatabaseHas('mentorship_sessions', [

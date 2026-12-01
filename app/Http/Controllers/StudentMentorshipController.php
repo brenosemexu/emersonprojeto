@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Enrollment;
+use App\Models\Feedback;
 use App\Models\MentorshipSession;
 use App\Models\Subject;
 use App\Models\User;
@@ -106,9 +107,9 @@ class StudentMentorshipController extends Controller
                 ]);
             }
 
-            $hasConfirmedConflict = Enrollment::query()
+            $hasActiveConflict = Enrollment::query()
                 ->where('student_id', $student->getKey())
-                ->where('status', 'confirmada')
+                ->whereIn('status', ['pendente', 'confirmada'])
                 ->where('mentorship_session_id', '!=', $session->getKey())
                 ->whereHas('mentorshipSession', function (Builder $query) use ($session): void {
                     $query->where('status', 'aberta')
@@ -118,9 +119,9 @@ class StudentMentorshipController extends Controller
                 })
                 ->exists();
 
-            if ($hasConfirmedConflict) {
+            if ($hasActiveConflict) {
                 throw ValidationException::withMessages([
-                    'session' => 'Esta monitoria conflita com outra inscrição confirmada no mesmo horário.',
+                    'session' => 'Esta monitoria conflita com outra inscrição ativa no mesmo horário.',
                 ]);
             }
 
@@ -140,12 +141,34 @@ class StudentMentorshipController extends Controller
     public function myEnrollments(Request $request): View
     {
         $enrollments = Enrollment::query()
-            ->with(['mentorshipSession.subject', 'mentorshipSession.monitor'])
+            ->with(['mentorshipSession.subject', 'mentorshipSession.monitor', 'feedbacks'])
             ->where('student_id', $request->user()->getKey())
             ->latest()
             ->paginate(10);
 
         return view('student.enrollments.index', ['enrollments' => $enrollments]);
+    }
+
+    public function storeFeedback(Request $request, Enrollment $enrollment): RedirectResponse
+    {
+        Gate::forUser($request->user())->authorize('create', [Feedback::class, $enrollment]);
+
+        $validated = $request->validate([
+            'rating' => ['required', 'integer', 'between:1,5'],
+            'comment' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        Feedback::query()->updateOrCreate(
+            ['enrollment_id' => $enrollment->getKey()],
+            [
+                'rating' => $validated['rating'],
+                'comment' => $validated['comment'] ?? null,
+            ],
+        );
+
+        return redirect()
+            ->route('student.enrollments.index')
+            ->with('status', 'Avaliação enviada. Obrigado pelo retorno!');
     }
 
     public function destroy(Request $request, Enrollment $enrollment): RedirectResponse

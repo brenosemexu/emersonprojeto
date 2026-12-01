@@ -3,10 +3,20 @@
 @section('title', 'Dashboard da coordenação')
 
 @section('content')
-    <div class="mb-8">
-        <p class="text-sm font-semibold uppercase tracking-wide text-indigo-600">Coordenação</p>
-        <h1 class="mt-2 text-3xl font-bold tracking-tight text-slate-900">Visão geral</h1>
-        <p class="mt-2 text-slate-600">Indicadores do portal de monitorias escolares.</p>
+    <div class="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+            <p class="text-sm font-semibold uppercase tracking-wide text-indigo-600">Coordenação</p>
+            <h1 class="mt-2 text-3xl font-bold tracking-tight text-slate-900">Visão geral</h1>
+            <p class="mt-2 text-slate-600">Indicadores do portal de monitorias escolares.</p>
+        </div>
+        <div class="flex flex-wrap gap-3">
+            <a href="{{ route('coordinator.subjects.index') }}" class="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                Gerir Disciplinas
+            </a>
+            <a href="{{ route('coordinator.announcements.create') }}" class="inline-flex items-center justify-center rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700">
+                Publicar Novo Aviso
+            </a>
+        </div>
     </div>
 
     <section class="grid gap-5 md:grid-cols-3">

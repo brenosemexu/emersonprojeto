@@ -27,7 +27,7 @@ class AuthenticationTest extends TestCase
         ]);
 
         $this->assertAuthenticated();
-        $response->assertRedirect(route('dashboard', absolute: false));
+        $response->assertRedirect(route('student.dashboard', absolute: false));
     }
 
     public function test_users_can_not_authenticate_with_invalid_password(): void
@@ -55,8 +55,8 @@ class AuthenticationTest extends TestCase
     public function test_dashboard_redirects_to_the_panel_for_the_users_role(): void
     {
         foreach ([
-            'aluno' => 'student.mentorships.index',
-            'monitor' => 'monitor.sessions.index',
+            'aluno' => 'student.dashboard',
+            'monitor' => 'monitor.dashboard',
             'coordenador' => 'coordinator.dashboard',
         ] as $role => $destination) {
             $user = User::factory()->create(['role' => $role]);
@@ -64,6 +64,24 @@ class AuthenticationTest extends TestCase
             $this->actingAs($user)
                 ->get(route('dashboard'))
                 ->assertRedirect(route($destination));
+        }
+    }
+
+    public function test_login_redirects_each_role_directly_to_its_dashboard(): void
+    {
+        foreach ([
+            'aluno' => 'student.dashboard',
+            'monitor' => 'monitor.dashboard',
+            'coordenador' => 'coordinator.dashboard',
+        ] as $role => $destination) {
+            $user = User::factory()->create(['role' => $role]);
+
+            $this->post('/login', [
+                'email' => $user->email,
+                'password' => 'password',
+            ])->assertRedirect(route($destination, absolute: false));
+
+            $this->post('/logout');
         }
     }
 }

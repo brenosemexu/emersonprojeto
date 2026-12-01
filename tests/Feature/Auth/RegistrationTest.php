@@ -28,7 +28,7 @@ class RegistrationTest extends TestCase
         ]);
 
         $this->assertAuthenticated();
-        $response->assertRedirect(route('dashboard', absolute: false));
+        $response->assertRedirect(route('student.dashboard', absolute: false));
         $this->assertDatabaseHas('users', [
             'email' => 'test@example.com',
             'matricula' => 'ALU-TEST-001',
@@ -42,6 +42,7 @@ class RegistrationTest extends TestCase
         $this->post('/register', [
             'name' => 'Test Student',
             'matricula' => 'ALU-TEST-002',
+            'turma' => '1º DS',
             'email' => 'student@example.com',
             'role' => 'coordenador',
             'password' => 'password',
@@ -52,5 +53,16 @@ class RegistrationTest extends TestCase
             'email' => 'student@example.com',
             'role' => 'aluno',
         ]);
+    }
+
+    public function test_registration_requires_a_class_group(): void
+    {
+        $this->post('/register', [
+            'name' => 'Test Student',
+            'matricula' => 'ALU-TEST-003',
+            'email' => 'student-without-class@example.com',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+        ])->assertSessionHasErrors('turma');
     }
 }

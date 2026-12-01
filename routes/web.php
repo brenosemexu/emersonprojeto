@@ -6,6 +6,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MonitorSessionController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\StudentMentorshipController;
+use App\Http\Controllers\SubjectController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -14,8 +15,8 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/dashboard', function (Request $request) {
     return match ($request->user()->role) {
         'coordenador' => redirect()->route('coordinator.dashboard'),
-        'monitor' => redirect()->route('monitor.sessions.index'),
-        default => redirect()->route('student.mentorships.index'),
+        'monitor' => redirect()->route('monitor.dashboard'),
+        default => redirect()->route('student.dashboard'),
     };
 })->middleware('auth')->name('dashboard');
 
@@ -23,10 +24,14 @@ Route::middleware(['auth', 'can:access-student-area'])
     ->prefix('aluno')
     ->name('student.')
     ->group(function (): void {
+        Route::get('/dashboard', [StudentMentorshipController::class, 'index'])
+            ->name('dashboard');
         Route::get('/monitorias', [StudentMentorshipController::class, 'index'])
             ->name('mentorships.index');
         Route::post('/monitorias/{mentorshipSession}/inscricoes', [StudentMentorshipController::class, 'store'])
             ->name('mentorships.enroll');
+        Route::post('/minhas-monitorias/{enrollment}/avaliacoes', [StudentMentorshipController::class, 'storeFeedback'])
+            ->name('enrollments.feedback.store');
         Route::get('/minhas-monitorias', [StudentMentorshipController::class, 'myEnrollments'])
             ->name('enrollments.index');
         Route::delete('/minhas-monitorias/{enrollment}', [StudentMentorshipController::class, 'destroy'])
@@ -37,6 +42,8 @@ Route::middleware(['auth', 'can:access-monitor-area'])
     ->prefix('monitor')
     ->name('monitor.')
     ->group(function (): void {
+        Route::get('/dashboard', [MonitorSessionController::class, 'index'])
+            ->name('dashboard');
         Route::get('/sessoes', [MonitorSessionController::class, 'index'])
             ->name('sessions.index');
         Route::get('/sessoes/criar', [MonitorSessionController::class, 'create'])
@@ -55,6 +62,8 @@ Route::middleware(['auth', 'can:access-monitor-area'])
             ->name('sessions.enrollments.update');
         Route::put('/sessoes/{mentorshipSession}/presencas', [MonitorSessionController::class, 'storeAttendance'])
             ->name('sessions.attendance.store');
+        Route::put('/sessoes/{mentorshipSession}/encerrar', [MonitorSessionController::class, 'closeSession'])
+            ->name('sessions.close');
     });
 
 Route::middleware(['auth', 'can:view-general-reports'])
@@ -63,6 +72,18 @@ Route::middleware(['auth', 'can:view-general-reports'])
     ->group(function (): void {
         Route::get('/', [CoordinatorDashboardController::class, 'index'])
             ->name('dashboard');
+    });
+
+Route::middleware(['auth', 'can:manage-subjects'])
+    ->prefix('coordenador/disciplinas')
+    ->name('coordinator.subjects.')
+    ->group(function (): void {
+        Route::get('/', [SubjectController::class, 'index'])->name('index');
+        Route::get('/criar', [SubjectController::class, 'create'])->name('create');
+        Route::post('/', [SubjectController::class, 'store'])->name('store');
+        Route::get('/{subject}/editar', [SubjectController::class, 'edit'])->name('edit');
+        Route::put('/{subject}', [SubjectController::class, 'update'])->name('update');
+        Route::delete('/{subject}', [SubjectController::class, 'destroy'])->name('destroy');
     });
 
 Route::middleware(['auth', 'can:manage-announcements'])
